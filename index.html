@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a3037">
+<title>Netwerkbeheer oefenen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#e7eaee; --surface:#ffffff; --sunk:#f2f4f6; --ink:#15191e; --muted:#5d6670; --line:#cdd3da;
+  --rack:#2a3037; --rack2:#353c44; --rack3:#1d2126; --silk:#c3ccd5;
+  --led-g:#3be06b; --led-a:#ffb020;
+  --ok:#1b8f4c; --okbg:#e3f5ea; --bad:#cf3434; --badbg:#fbe7e7; --pri:#2f6fde; --warnbg:#fff4dc;
+  --f:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --page:#14181d; --surface:#1c2127; --sunk:#171b20; --ink:#e8ecf0; --muted:#97a1ab; --line:#2f363e;
+  --ok:#4fd187; --okbg:#143222; --bad:#ff6b6b; --badbg:#3a1717; --pri:#6c9cf0; --warnbg:#3a2e12;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--f);font-size:17px;line-height:1.5;background:var(--page);color:var(--ink);-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+/* ---------- top bar ---------- */
+.top{padding:22px 0 14px}
+.top .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:clamp(1.6rem,4.5vw,2.3rem);font-weight:800;font-stretch:125%;letter-spacing:-.01em;line-height:1}
+.brand p{margin:6px 0 0;color:var(--muted);font-size:.95rem}
+nav.modes{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+nav.modes::-webkit-scrollbar{display:none}
+nav.modes a{text-decoration:none;color:var(--muted);font-weight:600;font-size:.92rem;padding:8px 13px;border-radius:9px;white-space:nowrap}
+nav.modes a:hover{color:var(--ink)}
+nav.modes a.on{background:var(--ink);color:var(--page)}
+
+/* ---------- the switch faceplate ---------- */
+.rack{background:linear-gradient(180deg,var(--rack2),var(--rack) 30%,var(--rack) 80%,var(--rack3));border-radius:6px;padding:14px 14px 10px;color:var(--silk);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -2px 0 rgba(0,0,0,.35),0 10px 24px -14px rgba(10,15,20,.55);display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+.ear{display:flex;flex-direction:column;justify-content:space-between;height:100%;min-height:96px;padding:2px 0}
+.screw{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8d96a0,#4a525b 70%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.4);position:relative}
+.screw::after{content:"";position:absolute;left:2px;right:2px;top:5.5px;height:2px;background:#2a3037;transform:rotate(-30deg)}
+.panel{display:flex;gap:18px;align-items:center;min-width:0}
+.model{flex:0 0 auto;padding-right:16px;border-right:1px solid rgba(255,255,255,.08)}
+.model b{display:block;font-size:1.05rem;font-stretch:125%;font-weight:800;color:#e9eef3;letter-spacing:.02em}
+.model span{font-size:.72rem;color:#8e98a3;display:block;line-height:1.3;max-width:13ch}
+.model .pwr{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.72rem;color:#8e98a3}
+.ports{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;flex:1;min-width:0}
+.port{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.port .leds{display:flex;gap:5px;height:7px}
+.led{width:9px;height:6px;border-radius:1.5px;background:#151a1f;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+.led.a{background:var(--led-a);box-shadow:0 0 8px var(--led-a)}
+.led.g{background:var(--led-g);box-shadow:0 0 8px var(--led-g)}
+.jack{position:relative;width:100%;max-width:52px;aspect-ratio:1/.86;background:#0e1114;border-radius:3px;box-shadow:inset 0 3px 6px rgba(0,0,0,.8),0 0 0 2px #444c55;overflow:hidden}
+.jack::before{/* contacts */content:"";position:absolute;left:18%;right:18%;top:12%;height:16%;background:repeating-linear-gradient(90deg,#b9932f 0 2px,transparent 2px 5px);opacity:.75}
+.jack::after{/* latch notch */content:"";position:absolute;left:34%;right:34%;bottom:0;height:20%;background:#444c55}
+.plug{position:absolute;inset:6% 7% -2%;border-radius:3px 3px 0 0;background:var(--c);transform:translateY(105%);transition:transform .28s cubic-bezier(.3,1.4,.5,1);z-index:1;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -6px 0 rgba(0,0,0,.18)}
+.plug::after{content:"";position:absolute;left:28%;right:28%;top:18%;height:30%;border-radius:2px;background:rgba(0,0,0,.18)}
+.port[aria-pressed="true"] .plug{transform:translateY(0)}
+.port .pn{font-size:.7rem;font-weight:700;color:#e3e8ed;line-height:1}
+.port .pl{font-size:.68rem;color:#8e98a3;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.port:hover .jack{box-shadow:inset 0 3px 6px rgba(0,0,0,.8),0 0 0 2px #7d8894}
+.port:focus-visible{outline:none}
+.port:focus-visible .jack{box-shadow:0 0 0 3px var(--pri)}
+.rackbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 2px 0;font-size:.88rem;color:var(--muted)}
+.rackbar .legend{display:flex;gap:14px;align-items:center}
+.rackbar .legend i{display:inline-block;width:9px;height:6px;border-radius:1.5px;margin-right:5px;vertical-align:middle}
+.linkbtn{background:none;border:0;padding:0;color:var(--pri);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* boot sequence on first load */
+.boot .led{animation:post 1.1s steps(1) both;animation-delay:calc(var(--i)*70ms)}
+@keyframes post{0%{background:var(--led-a);box-shadow:0 0 8px var(--led-a)}35%{background:var(--led-g);box-shadow:0 0 8px var(--led-g)}70%{background:#151a1f;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.boot .led{animation:none}.plug,.flip .in{transition:none!important}}
+
+/* ---------- page content ---------- */
+main.wrap{padding:24px 16px 70px}
+h2{font-size:1.55rem;font-weight:800;font-stretch:112%;margin:0 0 6px;letter-spacing:-.01em;line-height:1.15}
+h3{font-size:1.1rem;font-weight:700;margin:0 0 8px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.stack>*+*{margin-top:14px}
+.btn{border:0;border-radius:9px;padding:11px 18px;font-weight:700;cursor:pointer;background:var(--ink);color:var(--page);min-height:46px}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1.5px var(--muted)}
+.btn.good{background:var(--ok);color:#fff}
+.btn.nope{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.spread{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cable{display:inline-flex;align-items:center;gap:7px;font-size:.9rem;font-weight:600;color:var(--muted)}
+.cable::before{content:"";width:18px;height:6px;border-radius:3px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.meter{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ink);transition:width .25s}
+label.check{display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-size:.95rem}
+label.check input{width:20px;height:20px;accent-color:var(--ink)}
+
+/* home */
+.modelist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.modelist a{display:grid;grid-template-columns:1fr auto;gap:4px 20px;padding:18px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.modelist a:hover b{text-decoration:underline;text-underline-offset:4px}
+.modelist b{font-size:1.25rem;font-weight:800;font-stretch:112%}
+.modelist span{color:var(--muted)}
+.modelist em{font-style:normal;grid-row:1/3;grid-column:2;align-self:center;font-weight:700;color:var(--muted);font-size:.95rem;text-align:right}
+.split{display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:start}
+.tips{font-size:.95rem;color:var(--muted)}
+.tips p{margin:0 0 10px}
+kbd{font-family:var(--f);font-size:.8em;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--surface);border:1px solid var(--line);border-bottom-width:2px;color:var(--ink)}
+
+/* flashcards */
+.flip{perspective:1400px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.flip .in{position:relative;min-height:300px;transition:transform .5s cubic-bezier(.4,.1,.2,1);transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;background:var(--surface);border:1px solid var(--line);padding:28px 26px 22px;display:flex;flex-direction:column;overflow:auto;border-top:6px solid var(--c)}
+.face.back{transform:rotateY(180deg);background:var(--sunk)}
+.face .q{margin:auto 0;font-size:clamp(1.25rem,3.2vw,1.65rem);font-weight:700;font-stretch:106%;line-height:1.3;text-wrap:balance}
+.face .a{margin:auto 0;font-size:1.08rem;white-space:pre-line;line-height:1.6}
+.face .foot{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-top:16px}
+.cardnav{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px;margin-top:14px}
+.note{background:var(--warnbg);border-radius:8px;padding:10px 12px;font-size:.92rem;margin-top:12px;white-space:normal}
+.note b{font-weight:700}
+
+/* quiz + exam */
+.opt{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:9px;padding:13px 14px;margin:8px 0;cursor:pointer;font-size:1rem;line-height:1.45}
+.opt kbd{margin-top:1px}
+.opt:hover:not(:disabled){border-color:var(--muted)}
+.opt.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt.good{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt:disabled{cursor:default}
+.qtext{font-size:clamp(1.15rem,2.6vw,1.35rem);font-weight:700;line-height:1.35;margin:10px 0 6px;text-wrap:pretty}
+.verdict{border-radius:9px;padding:12px 14px;margin-top:6px}
+.verdict.good{background:var(--okbg)}
+.verdict.wrong{background:var(--badbg)}
+.verdict b{display:block}
+.score{font-size:clamp(3rem,10vw,4.6rem);font-weight:800;font-stretch:125%;line-height:1;letter-spacing:-.02em}
+.score small{font-size:.4em;color:var(--muted);font-weight:700;font-stretch:100%}
+.grid-ports{display:flex;flex-wrap:wrap;gap:5px}
+.grid-ports button{width:36px;height:34px;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);font-size:.82rem;font-weight:700;cursor:pointer;padding:0}
+.grid-ports button.ans{background:var(--ink);color:var(--page);border-color:var(--ink)}
+.grid-ports button.cur{box-shadow:0 0 0 2px var(--page),0 0 0 4px var(--pri)}
+.timer{font-weight:800;font-size:1.1rem}
+.timer.low{color:var(--bad)}
+.results{width:100%;border-collapse:collapse}
+.results td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.results td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.bar{display:inline-block;width:90px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:10px;overflow:hidden}
+.bar i{display:block;height:100%}
+.review{border-top:1px solid var(--line);padding:12px 0}
+.review b{display:block;margin-bottom:2px}
+.review .you{color:var(--bad)}
+select{font:inherit;padding:10px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);min-height:46px;width:100%}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.95rem}
+
+/* number trainer */
+.bits{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:18px 0}
+.bit{border:0;border-radius:8px;background:var(--sunk);box-shadow:inset 0 0 0 1.5px var(--line);padding:10px 0 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bit b{font-size:1.6rem;font-weight:800;line-height:1}
+.bit span{font-size:.75rem;color:var(--muted)}
+.bit.on{background:var(--ink);color:var(--page);box-shadow:none}
+.bit.on span{color:inherit;opacity:.7}
+.target{font-size:clamp(2.6rem,9vw,4rem);font-weight:800;font-stretch:125%;line-height:1;letter-spacing:.02em}
+input.ans{font:inherit;font-size:1.4rem;font-weight:700;padding:10px 14px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);width:100%;min-height:52px;letter-spacing:.06em}
+input.ans:focus{outline:none;border-color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;font-weight:600;font-size:.9rem;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--page);border-color:var(--ink)}
+
+/* summary */
+.search{font:inherit;width:100%;padding:12px 14px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);min-height:48px}
+.search:focus{outline:none;border-color:var(--ink)}
+.chapter{border-top:1px solid var(--line)}
+.chapter summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 2px}
+.chapter summary::-webkit-details-marker{display:none}
+.chapter summary h3{margin:0;flex:1;font-size:1.15rem}
+.chapter summary .n{color:var(--muted);font-weight:600;font-size:.9rem}
+.chapter summary .sw{width:10px;align-self:stretch;border-radius:3px;background:var(--c);min-height:24px}
+.chapter[open] summary h3{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.chapter dl{margin:0 0 16px 22px}
+.chapter dt{font-weight:700;margin-top:14px}
+.chapter dd{margin:3px 0 0;white-space:pre-line;color:var(--ink);opacity:.88}
+
+
+/* compact rack on practice pages */
+.rack.compact{padding:10px 12px 8px}
+.rack.compact .model,.rack.compact .pl,.rack.compact .ear{display:none}
+.rack.compact{grid-template-columns:1fr}
+.rack.compact .ports{grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
+.rack.compact .jack{max-width:40px}
+.rack.compact .pn{font-size:.65rem}
+.rackbar{margin-bottom:4px}
+@media (max-width:640px){
+  nav.modes{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible}
+  nav.modes a{text-align:center;padding:8px 4px}
+  .rack.compact .ports{gap:4px}
+  .rack.compact .led{width:7px}
+  .rackbar{font-size:.82rem}
+  .rackbar>span:first-child{flex-basis:100%}
+}
+
+footer{color:var(--muted);font-size:.85rem;padding:0 0 30px}
+
+@media (max-width:860px){
+  .split{grid-template-columns:1fr}
+  .model{display:none}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .top .wrap{align-items:flex-start;flex-direction:column}
+  nav.modes{width:100%}
+  .rack{grid-template-columns:1fr;padding:12px 10px 10px}
+  .ear{display:none}
+  .ports{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:12px}
+  .sheet{padding:16px}
+  .flip .in{min-height:340px}
+  .face{padding:24px 18px 18px}
+  .cardnav{grid-template-columns:auto 1fr 1fr}
+  .bit b{font-size:1.3rem}
+  .seg{display:grid;grid-template-columns:1fr 1fr}
+  body:not(.is-home) .brand p{display:none}
+  .top{padding:16px 0 12px}
+  .flip .in{min-height:300px}
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="brand"><h1>Netwerkbeheer</h1><p>Oefenen voor het examen, met de vragen uit onze toetsen en taken</p></div>
+  <nav class="modes" id="nav" aria-label="Oefenvorm">
+    <a href="#home" data-r="home">Start</a>
+    <a href="#flash" data-r="flash">Flashcards</a>
+    <a href="#quiz" data-r="quiz">Quiz</a>
+    <a href="#exam" data-r="exam">Proefexamen</a>
+    <a href="#bin" data-r="bin">Binair</a>
+    <a href="#sum" data-r="sum">Samenvatting</a>
+  </nav>
+</div></div>
+
+<div class="wrap" id="rackwrap">
+  <section class="rack boot" id="rack" aria-label="Onderwerpen kiezen">
+    <div class="ear"><span class="screw"></span><span class="screw"></span></div>
+    <div class="panel">
+      <div class="model"><b>NWB‑11</b><span>11 poorten, één per toets</span><div class="pwr"><span class="led g"></span>Power</div></div>
+      <div class="ports" id="ports"></div>
+    </div>
+    <div class="ear"><span class="screw"></span><span class="screw"></span></div>
+  </section>
+  <div class="rackbar">
+    <span>Klik een poort om dat onderwerp in of uit te pluggen. <span id="plugcount"></span></span>
+    <span class="legend"><span><i style="background:var(--led-a)"></i>Bezig</span><span><i style="background:var(--led-g)"></i>Gekend</span><button class="linkbtn" id="allin">Alles inpluggen</button></span>
+  </div>
+</div>
+
+<main class="wrap" id="app"></main>
+<footer class="wrap">Opgesteld uit de BookWidgets-toetsen en -taken van Netwerkbeheer (6ADB). Twijfel je? Je cursus heeft het laatste woord.</footer>
+
+<script>
+"use strict";
+const TOPICS = [
+  {id:"kab",  n:"HS2 – Netwerkbekabeling"},
+  {id:"sch",  n:"H3 – Netwerkschema's"},
+  {id:"comp", n:"Netwerkcomponenten"},
+  {id:"srv",  n:"Clients & servers – taken"},
+  {id:"os",   n:"Netwerkbesturingssystemen"},
+  {id:"ad",   n:"AD, DC & P2P"},
+  {id:"h4",   n:"Toets H4 – Are you being served?"},
+  {id:"tcp",  n:"TCP, UDP & IP"},
+  {id:"bin",  n:"Binair & hexadecimaal rekenen"},
+  {id:"h5",   n:"H5 – TCP/IP-protocol"},
+  {id:"dom",  n:"Collision/broadcast domains & VLAN"}
+];
+const TN = Object.fromEntries(TOPICS.map(t=>[t.id,t.n]));
+
+/* Flashcards: t = topic, f = front, b = back, w = warning (optional) */
+const CARDS = [
+ // ---- Bekabeling
+ {t:"kab",f:"Thin Coax – eigenschappen en gebruik?",b:"• Buigzaam en dun\n• Max. 185 m\n• 10 Mb/s\n• Max. 30 nodes\nGebruik: tv en internettoegang."},
+ {t:"kab",f:"STP – wat is het, eigenschappen en gebruik?",b:"Shielded Twisted Pair.\n• Aderparen met een metalen mantel (afscherming)\n• Voorkomt interferentie\n• Duur\nGebruik: ziekenhuizen, labo's."},
+ {t:"kab",f:"Glasvezel single mode – eigenschappen en gebruik?",b:"• Werkt met lichtpulsen\n• Grote bandbreedte\n• Veilig\n• Duur\nGebruik: WAN (lange afstanden)."},
+ {t:"kab",f:"Glasvezel multimode – eigenschappen?",b:"• Dikker\n• Kortere afstanden\n• Last van modal dispersion\n• Vooral binnen het LAN\n(Deze fiber zit op de switch in het serverlokaal van de klas.)"},
+ {t:"kab",f:"Verschil tussen een hub en een switch?",b:"Hub: verstuurt alle data tegelijkertijd naar alle poorten.\nSwitch: maakt enkel verbinding met de poort die nodig is en stuurt de data alleen daarheen, op basis van MAC-adressen."},
+ {t:"kab",f:"Wat is een powerline-adapter?",b:"Een adapter in het stopcontact die een digitaal netwerksignaal over de gewone elektriciteitskabels van een gebouw stuurt."},
+ {t:"kab",f:"Op welke 3 manieren komt internet in huis?",b:"1. DSL\n2. Coax (thin coax)\n3. Fiber (single mode)"},
+ {t:"kab",f:"Waarom glasvezel i.p.v. koper voor een bedrijf met gevoelige data? (pro + contra)",b:"Pro: hoge snelheid, betrouwbaar, veilig.\nContra: hogere kosten."},
+ {t:"kab",f:"RJ-45 – benaming voluit?",b:"Registered Jack 45"},
+ {t:"kab",f:"Repeater – functie?",b:"Versterkt het wifisignaal: zendt het bestaande signaal opnieuw uit."},
+ {t:"kab",f:"Modem/router – functie?",b:"Verbinding tussen het thuisnetwerk en de internetprovider."},
+ // ---- Netwerkschema's
+ {t:"sch",f:"Wat betekent een stippellijn in een netwerkschema?",b:"Een draadloze verbinding (wifi)."},
+ {t:"sch",f:"Wat geeft een goed netwerkschema weer? (ken er minstens 3)",b:"Hoofdverbindingen, netwerkcomponenten, soorten bekabeling, LAN- en WAN-verbindingen, servers, clients en mobiele apparaten, virtuele machines, cloudverbindingen, beveiligingscomponenten, IoT-apparaten, PoE-apparatuur."},
+ {t:"sch",f:"Wat is een MAC-adres?",b:"Het fysieke adres van een netwerkkaart."},
+ {t:"sch",f:"Welke symbolen moest je herkennen in H3?",b:"Modem, access point, switch en router.\n(Bekijk de symbolen nog eens in je cursus: die staan niet op deze site.)"},
+ // ---- Netwerkcomponenten
+ {t:"comp",f:"Netwerkkaart (NIC) – functie?",b:"Verbindt een apparaat met een netwerk. Heeft een eigen MAC- en IP-adres."},
+ {t:"comp",f:"Hub – functie en nadeel?",b:"Apparaat om computers in een netwerk te verbinden. Verstuurt alle data tegelijkertijd naar alle apparaten → netwerkcongestie."},
+ {t:"comp",f:"Switch – functie?",b:"Apparaat om computers in een netwerk te verbinden. Kijkt naar welke poort de data verzonden moet worden en stuurt die enkel naar het bedoelde apparaat."},
+ {t:"comp",f:"Router – functie?",b:"Regelt het lokale netwerkverkeer in je woning of kantoor."},
+ {t:"comp",f:"Modem – functie?",b:"Regelt enkel de toegang tot het internet: de verbinding tussen het thuisnetwerk en de internetprovider."},
+ {t:"comp",f:"Modem/router – functie?",b:"Combinatie: regelt het lokale netwerkverkeer én de toegang tot het internet."},
+ {t:"comp",f:"Access point – functie?",b:"Kan enkel een wifi-verbinding maken."},
+ {t:"comp",f:"Kenmerken van een SWITCH (t.o.v. hub)?",b:"• Geschikt voor netwerkverkeer met veel pieken\n• Minder congestie dan hubs\n• Duurder\n• Grotere netwerken, ook thuisnetwerken\n• Hogere netwerkprestaties en snelheid"},
+ {t:"comp",f:"Kenmerken van een HUB (t.o.v. switch)?",b:"• Thuisnetwerk, maar minder gebruikt\n• Congestie\n• Goedkoper\n• Vertragingen\n• Geschikt voor weinig netwerkverkeer"},
+ {t:"comp",f:"Hoe worden een router en een modem samen gebruikt?",b:"De router wordt op de modem aangesloten om de internetverbinding te verdelen over meerdere apparaten."},
+ {t:"comp",f:"Wat doet NAT (Network Address Translation) in een router?",b:"Verbindt interne netwerken met externe netwerken door IP-adressen te vertalen."},
+ // ---- Clients & servers
+ {t:"srv",f:"Application server",b:"Host en beheert softwareapplicaties die gebruikers over het netwerk gebruiken.\nClient kan: aanmelden en toepassingen gebruiken."},
+ {t:"srv",f:"Webserver",b:"Levert webpagina's aan gebruikers via een webbrowser.\nClient kan: internetpagina's openen en bekijken."},
+ {t:"srv",f:"Print server",b:"Beheert en coördineert printopdrachten van gebruikers naar printers in het netwerk.\nClient kan: werk afdrukken."},
+ {t:"srv",f:"Proxyserver",b:"Werkt als tussenpersoon voor clientverzoeken en vermindert zo het netwerkverkeer.\nClient kan: surfen op het internet."},
+ {t:"srv",f:"Database server",b:"Beheert en biedt toegang tot gegevens in databases.\nClient kan: een centrale databank gebruiken."},
+ {t:"srv",f:"File server",b:"Biedt opslagruimte en deelt bestanden tussen gebruikers en apparaten, met toegangsbeheer.\nClient kan: werk opslaan op gedeelde netwerklocaties."},
+ {t:"srv",f:"DHCP",b:"Deelt automatisch IP-adressen uit aan apparaten in het netwerk.\nClient kan: een IP-configuratie verkrijgen."},
+ {t:"srv",f:"DNS",b:"Vertaalt domeinnamen naar IP-adressen om computers te vinden.\nClient kan (volgens de toets): netwerkverkeer versturen in een LAN."},
+ {t:"srv",f:"Domain Controller",b:"Beheert gebruikersverificatie, toegangscontrole en beveiligingsinstellingen in een domeinnetwerk.\nClient kan: aanmelden bij het domeinnetwerk (lokaal en op afstand)."},
+ // ---- Besturingssystemen
+ {t:"os",f:"Recentste clientbesturingssysteem van Windows?",b:"Windows 11"},
+ {t:"os",f:"Recentste serverbesturingssysteem van Windows?",b:"Windows Server 2025 (antwoord in de verwerkingsopdracht).",w:"Let op: in de toets H4 rekende de leerkracht 'Windows Server 2026' als juist. Controleer in je cursus welke versie zij verwacht."},
+ {t:"os",f:"Windows 11: welke rollen zijn NIET mogelijk?",b:"Domain Controller, DNS-server en DHCP-server."},
+ {t:"os",f:"Windows 11: welke rollen kun je installeren met een (gratis) tool?",b:"Database server, application server, file server, webserver, printserver en proxyserver."},
+ {t:"os",f:"Windows Server 2022: welke rollen zijn mogelijk?",b:"Allemaal: Domain Controller, DNS, DHCP, database server, terminal services, application server, file server, webserver, printserver, proxyserver."},
+ // ---- AD / DC / P2P
+ {t:"ad",f:"AD – voluit en wat is het?",b:"Active Directory: de 'databank' die alle accounts, beveiliging en relaties bijhoudt. Vervangt SAM in Windows Server."},
+ {t:"ad",f:"DC – voluit en wat is het?",b:"Domain Controller: een server die gebruikers en beveiliging centraal beheert."},
+ {t:"ad",f:"AD in de cloud – kenmerken?",b:"• Voorbeeld: Azure\n• Repliceert met de lokale DC's van de eigen organisatie\n• Bewaart DC's in datacenters op minstens 2 wereldwijde locaties"},
+ {t:"ad",f:"DaaS – voluit en kenmerk?",b:"Directory as a Service: alle DC's zitten in de cloud."},
+ {t:"ad",f:"Waar of niet waar: met een client-OS (bv. Windows 10) kun je niet zomaar serverrollen implementeren.",b:"WAAR"},
+ {t:"ad",f:"Waar of niet waar: in een P2P-netwerk verander je het wachtwoord van Marie op pc A; dan verandert het ook op pc D.",b:"NIET WAAR: in een P2P-netwerk heeft elke pc zijn eigen accounts."},
+ {t:"ad",f:"Waar of niet waar: in een P2P-netwerk kun je twee verschillende accounts met dezelfde gebruikersnaam maken.",b:"WAAR"},
+ {t:"ad",f:"Waar of niet waar: in een servergestuurd netwerk kun je twee verschillende accounts met dezelfde gebruikersnaam maken.",b:"NIET WAAR"},
+ {t:"ad",f:"Waar of niet waar: bij een onsite RODC en een offsite DC is er geen replicatie.",b:"NIET WAAR: er is wél replicatie, maar de RODC heeft enkel leesrechten op de gegevens."},
+ {t:"ad",f:"Kan een onsite RODC wachtwoorden wijzigen als de verbinding met de offsite DC verbroken is?",b:"NEE: een RODC kan geen wachtwoordwijzigingen doen, enkel aanmeldingen afhandelen (antwoord van de toets H4).",w:"De verwerkingsopdracht (16 okt) zei het omgekeerde. De toets H4 is later en door de leerkracht verbeterd, dus die versie staat hier."},
+ // ---- Toets H4
+ {t:"h4",f:"Verschil tussen client en server?",b:"Servers: pc's die een dienst leveren aan het netwerk.\nClients: pc's die gebruikmaken van een dienst."},
+ {t:"h4",f:"Twee soorten besturingssystemen + recentste versie?",b:"Clientbesturingssysteem: Windows 11\nServerbesturingssysteem: Windows Server 2025/2026 (zie opmerking)",w:"De toets verwachtte 'Windows Server 2026', de verwerkingsopdracht 'Windows Server 2025'."},
+ {t:"h4",f:"Verschil tussen een webserver en een proxyserver?",b:"Webserver: hiermee kun je internetpagina's openen en bekijken.\nProxyserver: controleert het WAN-verkeer en verbergt IP-adressen."},
+ {t:"h4",f:"Waarom is een P2P-netwerk moeilijk te beheren?",b:"Elke pc heeft zijn eigen beveiliging en accountbeheer: er is geen centrale server. De beheerder moet elke pc apart instellen.\nVoorbeeld van een P2P-netwerk: een torrent-netwerk."},
+ {t:"h4",f:"Is het verstandig om meer dan 1 DC te voorzien? Leg uit met AD, DC, load balancing en replicatie.",b:"Ja.\n• DC = Domain Controller: de server waarmee je accounts beheert.\n• AD = Active Directory: de databank met alle accounts, beveiliging en relaties. Alle exemplaren van AD moeten overal hetzelfde zijn.\n• Replicatie: de DC's houden hun gegevens synchroon.\n• Load balancing: bij piekmomenten worden de aanvragen over de DC's verdeeld; dat verbetert ook de veiligheid (als er één uitvalt)."},
+ {t:"h4",f:"Verschil lokaal AD-systeem en DaaS + een voordeel van elk?",b:"Lokaal AD: alle DC's staan binnen het LAN zelf.\nVoordeel: snelle toegang, geen internetverbinding nodig.\n\nDaaS: alle DC's staan in de cloud.\nVoordeel: wereldwijde toegang, automatische back-ups, minder hardwarekosten."},
+ {t:"h4",f:"DNS / DHCP / MAC / IP voluit?",b:"DNS = Domain Name System\nDHCP = Dynamic Host Configuration Protocol\nMAC = Media Access Control\nIP = Internet Protocol"},
+ {t:"h4",f:"Waar of niet waar: RODC betekent Read-Only Domain Controller; je mag enkel de gegevens van accounts bekijken.",b:"WAAR"},
+ {t:"h4",f:"Waar of niet waar: SAM staat voor Safety Access Member.",b:"NIET WAAR: SAM = Security Account Manager."},
+ {t:"h4",f:"Waar of niet waar: enkel de servers vanuit het LAN-gedeelte kunnen gebruikmaken van de SAN-infrastructuur.",b:"WAAR"},
+ {t:"h4",f:"Waar of niet waar: DNS geeft toestellen in scopes automatisch een IP-configuratie.",b:"NIET WAAR: dat doet DHCP."},
+ // ---- TCP / UDP / IP
+ {t:"tcp",f:"TCP voluit + doel?",b:"Transmission Control Protocol. Doel: gegevens overdragen via netwerkverbindingen op het internet of in computernetwerken."},
+ {t:"tcp",f:"Kenmerken van UDP?",b:"• Vooral voor telefonie\n• Multicast\n• Enkel een volledigheidscheck\n• Geen foutcorrectie\n• Onbetrouwbaar (maar sneller)"},
+ {t:"tcp",f:"Kenmerken van TCP?",b:"• Unicast\n• Foutcorrectie\n• Betrouwbaar"},
+ {t:"tcp",f:"Verloop van een TCP-verbinding (10 stappen) – verzender ↔ ontvanger",b:"1. Verzender: ontvanger identificeren\n2. Ontvanger: antwoord sturen\n3. Verzender: antwoord ontvangen\n4. Verzender: informatie over pakketten\n5. Ontvanger: informatie ontvangen\n6. Verzender: eigenlijke pakketten\n7. Ontvanger: pakketten ontvangen\n8. Ontvanger: foutcorrectie\n9. Ontvanger: bevestiging\n10. Verzender: bevestigingen ontvangen"},
+ {t:"tcp",f:"Kenmerken van IPv6?",b:"• 128 bits = 16 bytes\n• Hexadecimaal (1 byte = 2 tekens)\n• Groepen van 4 tekens\n• Een groep nullen wordt ':'\n• Bv. 2001:0DB8:AC10:FE01::\n• Genoeg adressen om iedereen te voorzien\n• Identificatie van netwerkkaarten (NIC's)\n• Volgens de verwerkingsopdracht: geen dynamische adressering"},
+ {t:"tcp",f:"Kenmerken van IPv4?",b:"• 32 bits = 4 bytes\n• Binair, 4 groepjes met een waarde van 0 tot 255\n• Bv. 172.164.250.201\n• ± 4 miljard mogelijke adressen\n• Moeilijk om iedereen een adres te geven\n• Identificatie van netwerkkaarten (NIC's)\n• Dynamische adressering"},
+ // ---- Binair
+ {t:"bin",f:"Hoe reken je decimaal om naar binair?",b:"Gebruik de waarden 128 64 32 16 8 4 2 1.\nTrek telkens de grootst mogelijke waarde af en zet daar een 1.\nBv. 186 = 128+32+16+8+2 → 1011 1010"},
+ {t:"bin",f:"Hoe reken je binair om naar hexadecimaal?",b:"Splits in groepjes van 4 bits en zet elk groepje om (0–15 → 0–F).\nBv. 1011 1010 → B A → 0xBA"},
+ {t:"bin",f:"Hexadecimale cijfers 10 t.e.m. 15?",b:"A=10, B=11, C=12, D=13, E=14, F=15"},
+ {t:"bin",f:"186 → binair en hex?",b:"1011 1010 = 0xBA"},
+ {t:"bin",f:"61 → binair en hex?",b:"0011 1101 = 0x3D"},
+ {t:"bin",f:"21 → binair en hex?",b:"0001 0101 = 0x15"},
+ {t:"bin",f:"125 → binair en hex?",b:"0111 1101 = 0x7D"},
+ {t:"bin",f:"52 → binair en hex?",b:"0011 0100 = 0x34"},
+ {t:"bin",f:"Binair 1001 en 1101000 → decimaal?",b:"1001 = 9\n1101000 = 104"},
+ {t:"bin",f:"36, 113 en 92 → binair?",b:"36 = 0010 0100\n113 = 0111 0001\n92 = 0101 1100"},
+ // ---- H5
+ {t:"h5",f:"TCP en UDP voluit?",b:"TCP = Transmission Control Protocol\nUDP = User Datagram Protocol"},
+ {t:"h5",f:"Verschil tussen TCP en IP in het TCP/IP-model?",b:"TCP zorgt voor het versturen van de datapakketten.\nIP zorgt voor de adressering van die datapakketten."},
+ {t:"h5",f:"Verschil tussen unicast en multicast?",b:"Unicast: berichten gaan naar 1 ontvanger.\nMulticast: berichten gaan naar 1 of meer ontvangers."},
+ {t:"h5",f:"Waarom is UDP geschikter voor VoIP en videostreaming?",b:"UDP is sneller dan TCP: er is geen foutcorrectie, dus verloren pakketjes worden niet opnieuw verstuurd (hooguit een klein haperinkje)."},
+ {t:"h5",f:"Waarom is men van IPv4 naar IPv6 overgeschakeld?",b:"IPv4 bestaat uit 32 bits, dus er zijn maar ± 4 miljard adressen. Dat is te weinig voor alle apparaten. IPv6 (128 bits) heeft veel meer adressen."},
+ {t:"h5",f:"De 3 onderdelen van een IPv6-adres?",b:"1. Site prefix\n2. Subnet ID\n3. Interface ID"},
+ {t:"h5",f:"Wat is de functie van ping?",b:"Een hulpprogramma om te testen of een apparaat in het netwerk bereikbaar is."},
+ {t:"h5",f:"TTL – voluit en uitleg?",b:"Time To Live: hoe lang een datapakketje in het netwerk kan bestaan voordat het weggegooid wordt."},
+ {t:"h5",f:"Omzetten: 96, 91, 42, 216, 30 → binair en hex",b:"96 = 0110 0000 = 0x60\n91 = 0101 1011 = 0x5B\n42 = 0010 1010 = 0x2A\n216 = 1101 1000 = 0xD8\n30 = 0001 1110 = 0x1E"},
+ {t:"h5",f:"1100 0010 → decimaal en hex?",b:"194 = 0xC2  (128+64+2)"},
+ // ---- Domains / VLAN
+ {t:"dom",f:"Wat is een collision domain?",b:"Een deel van het netwerk waarin datapakketten kunnen botsen als twee apparaten tegelijk gegevens verzenden."},
+ {t:"dom",f:"Wat is een broadcast domain?",b:"Een deel van het netwerk waarin een broadcast wél verspreid mag worden."},
+ {t:"dom",f:"VLAN – voluit en wat is het?",b:"Virtual Local Area Network: een methode om een fysiek netwerk op te splitsen in meerdere logische netwerken die als aparte subnetten werken, ongeacht de fysieke locatie van de apparaten."},
+ {t:"dom",f:"Hoe tel je collision en broadcast domains? (vuistregels)",b:"• Hub: alle poorten samen vormen 1 collision domain\n• Switch: elke poort is een apart collision domain, maar de hele switch is 1 broadcast domain\n• Router: elke interface is een apart broadcast domain (een router stopt broadcasts)",w:"Aanvulling: deze vuistregels stonden niet letterlijk in de BookWidgets-taak. Vergelijk ze met je cursus."}
+];
+
+/* Multiple-choice questions: t, q, o (first = correct), e = explanation */
+const MCQ = [
+ // kab
+ {t:"kab",q:"Welke kabel is buigzaam en dun, haalt max. 185 m, 10 Mb/s en max. 30 nodes?",o:["Thin Coax","STP","Glasvezel single mode","UTP Cat 6"],e:"Thin Coax: buigzaam, dun, 185 m, 10 Mb/s, 30 nodes; gebruikt voor tv en internettoegang."},
+ {t:"kab",q:"Welke kabel heeft aderparen met een metalen mantel, voorkomt interferentie en wordt vaak gebruikt in ziekenhuizen en labo's?",o:["STP","Thin Coax","Glasvezel multimode","Powerline"],e:"STP = Shielded Twisted Pair: afgeschermd, duur, tegen interferentie."},
+ {t:"kab",q:"Waar wordt glasvezel single mode vooral gebruikt?",o:["WAN (lange afstanden)","Enkel binnen één lokaal","Tv-aansluiting","Telefoonlijn (DSL)"],e:"Single mode: lichtpulsen, grote bandbreedte, veilig, duur → WAN."},
+ {t:"kab",q:"Welke eigenschap hoort bij glasvezel multimode?",o:["Kortere afstanden en modal dispersion","Max. 30 nodes","Gebruikt elektriciteitskabels","Ideaal voor WAN-verbindingen tussen landen"],e:"Multimode: dikker, kortere afstanden, modal dispersion, vooral binnen het LAN."},
+ {t:"kab",q:"Wat doet een switch anders dan een hub?",o:["Hij stuurt data enkel naar de juiste poort, op basis van MAC-adressen","Hij stuurt alle data naar alle poorten","Hij versterkt het wifisignaal","Hij vertaalt domeinnamen naar IP-adressen"],e:"Een hub stuurt alles naar iedereen; een switch alleen naar de poort die nodig is (MAC-adressen)."},
+ {t:"kab",q:"Wat is een powerline-adapter?",o:["Een adapter die een digitaal netwerksignaal over de gewone elektriciteitskabels stuurt","Een wifi-versterker","Een glasvezelconnector","Een voeding voor een switch"],e:"Powerline: netwerksignaal via het stroomnet van het gebouw."},
+ {t:"kab",q:"Welke drie manieren waarop internet in huis komt horen samen?",o:["DSL, coax en fiber","DSL, STP en wifi","Coax, Bluetooth en powerline","Fiber, hub en switch"],e:"Internet komt binnen via DSL, coax (thin coax) of fiber (single mode)."},
+ {t:"kab",q:"Wat is het grootste nadeel van glasvezel t.o.v. koper?",o:["Hogere kosten","Lagere snelheid","Minder betrouwbaar","Minder veilig"],e:"Pro: snel, betrouwbaar, veilig. Contra: duur."},
+ {t:"kab",q:"Waar staat RJ in RJ-45 voor?",o:["Registered Jack","Router Jack","Remote Join","Registered Junction"],e:"RJ-45 = Registered Jack 45."},
+ {t:"kab",q:"Welke kabel zit op de switch in het serverlokaal van de klas?",o:["Glasvezel multimode","Thin Coax","Glasvezel single mode","Powerline"],e:"De switch in het serverlokaal gebruikt fiber multimode."},
+ // sch
+ {t:"sch",q:"Wat betekent een stippellijn in een netwerkschema?",o:["Een draadloze verbinding (wifi)","Een glasvezelkabel","Een kapotte verbinding","Een VLAN"],e:"Stippellijn = draadloze verbinding."},
+ {t:"sch",q:"Wat is een MAC-adres?",o:["Het fysieke adres van een netwerkkaart","Het adres van een website","Een IP-adres van de router","Een tijdelijk adres van DHCP"],e:"MAC-adres = fysiek adres van de netwerkkaart."},
+ {t:"sch",q:"Wat hoort NIET bij wat een goed netwerkschema weergeeft?",o:["De wachtwoorden van de gebruikers","Soorten bekabeling","LAN- en WAN-verbindingen","Beveiligingscomponenten"],e:"Een netwerkschema toont o.a. hoofdverbindingen, componenten, bekabeling, LAN/WAN, servers, clients, VM's, cloud, beveiliging, IoT, PoE."},
+ // comp
+ {t:"comp",q:"Wat doet een netwerkkaart?",o:["Verbindt een apparaat met een netwerk","Versterkt het netwerkbereik","Beheert het verkeer tussen meerdere netwerken","Maakt enkel draadloze verbindingen"],e:"Een NIC verbindt een apparaat met een netwerk en heeft een eigen MAC- en IP-adres."},
+ {t:"comp",q:"Welke functie heeft een repeater?",o:["Versterkt en zendt een wifisignaal opnieuw uit","Verbetert de draadloze snelheid","Beheert het netwerkverkeer","Verbindt apparaten via een IP-adres"],e:"Repeater = wifi-versterker."},
+ {t:"comp",q:"Wat is een belangrijk nadeel van een hub?",o:["Netwerkcongestie doordat data naar alle apparaten gaat","Hij is duurder dan een switch","Hij werkt enkel draadloos","Hij heeft geen poorten"],e:"Een hub stuurt alles naar iedereen → congestie."},
+ {t:"comp",q:"Wat is een voordeel van een switch t.o.v. een hub?",o:["Verbindt alleen met het apparaat waarvoor de data bedoeld is","Verstuurt data naar alle aangesloten apparaten","Verhoogt de netwerkcongestie","Heeft geen Ethernet-poorten"],e:"Een switch stuurt data alleen naar de juiste poort."},
+ {t:"comp",q:"Hoe wordt een router vaak gebruikt met een modem?",o:["De router wordt op de modem aangesloten om internet te verdelen over meerdere apparaten","De router vervangt de modem","De modem wordt op de router aangesloten om het signaal te versterken","De router maakt verbinding via een coaxkabel"],e:"Modem → router → apparaten."},
+ {t:"comp",q:"Wat is de rol van NAT in een router?",o:["Interne en externe netwerken verbinden door IP-adressen te vertalen","Het netwerk beveiligen tegen ongewenste toegang","De snelheid van wifi beheren","Domeinnamen vertalen"],e:"NAT = Network Address Translation: vertaalt IP-adressen tussen intern en extern."},
+ {t:"comp",q:"Wat is de belangrijkste functie van een modem?",o:["Verbinding tussen thuisnetwerk en internetprovider","Lokaal netwerkverkeer regelen","Wifisignalen versterken","Verkeer tussen apparaten in het LAN beheren"],e:"Modem = toegang tot het internet (ISP)."},
+ {t:"comp",q:"Welk toestel 'regelt het lokale netwerkverkeer in je woning of kantoor'?",o:["Router","Modem","Repeater","Netwerkkaart"],e:"Router: lokaal netwerkverkeer. Modem: toegang tot het internet."},
+ {t:"comp",q:"Welk toestel kan enkel een wifi-verbinding maken?",o:["Access point","Switch","Hub","Modem"],e:"Access point = enkel wifi."},
+ {t:"comp",q:"Welke eigenschap hoort bij een HUB?",o:["Goedkoper, maar met vertragingen en congestie","Hogere netwerkprestaties","Geschikt voor veel pieken in het verkeer","Minder congestie"],e:"Hub: goedkoper, congestie, vertragingen, voor weinig verkeer."},
+ {t:"comp",q:"Welke eigenschap hoort bij een SWITCH?",o:["Duurder, maar geschikt voor netwerkverkeer met veel pieken","Veel congestie","Enkel geschikt voor weinig verkeer","Stuurt alles naar alle poorten"],e:"Switch: duurder, minder congestie, hogere prestaties, veel pieken."},
+ // srv
+ {t:"srv",q:"Welke server deelt automatisch IP-adressen uit?",o:["DHCP","DNS","Domain Controller","Proxyserver"],e:"DHCP = Dynamic Host Configuration Protocol."},
+ {t:"srv",q:"Welke server vertaalt domeinnamen naar IP-adressen?",o:["DNS","DHCP","Webserver","File server"],e:"DNS = Domain Name System."},
+ {t:"srv",q:"Welke server vermindert netwerkverkeer door als tussenpersoon voor clientverzoeken te werken?",o:["Proxyserver","Application server","Print server","Database server"],e:"Proxyserver = tussenpersoon; clients surfen er via op het internet."},
+ {t:"srv",q:"Welke server beheert gebruikersverificatie, toegangscontrole en beveiliging in een domeinnetwerk?",o:["Domain Controller","DNS","File server","Webserver"],e:"Domain Controller: aanmelden bij het domeinnetwerk."},
+ {t:"srv",q:"Een client wil 'werk opslaan op een gedeelde netwerklocatie'. Welke server is nodig?",o:["File server","Database server","Print server","Proxyserver"],e:"File server: opslag en bestanden delen met toegangsbeheer."},
+ {t:"srv",q:"Welke server host softwareapplicaties waar gebruikers zich op aanmelden?",o:["Application server","Webserver","DHCP","Print server"],e:"Application server: aanmelden en toepassingen gebruiken."},
+ {t:"srv",q:"Welke server beheert en biedt toegang tot gegevens in databases?",o:["Database server","File server","Domain Controller","DNS"],e:"Database server: een centrale databank gebruiken."},
+ {t:"srv",q:"Welke server levert webpagina's aan een webbrowser?",o:["Webserver","Proxyserver","Application server","DNS"],e:"Webserver: internetpagina's openen en bekijken."},
+ // os
+ {t:"os",q:"Wat is het recentste clientbesturingssysteem van Windows?",o:["Windows 11","Windows 10","Windows Server 2022","Windows 12"],e:"Windows 11."},
+ {t:"os",q:"Welke rol is NIET mogelijk op Windows 11?",o:["DHCP-server","Webserver (via tool)","Printserver (via tool)","Proxyserver (via tool)"],e:"Op Windows 11 zijn DC, DNS en DHCP niet mogelijk."},
+ {t:"os",q:"Hoe kun je een webserver of file server op Windows 11 krijgen?",o:["Te installeren met een (gratis) tool","Standaard mogelijk zonder iets te installeren","Helemaal niet mogelijk","Alleen met Windows Server"],e:"Database, application, file, web, print en proxy: via een (gratis) tool."},
+ {t:"os",q:"Welke rol kan een Windows 11-pc NOOIT zijn?",o:["Domain Controller","Database server","Application server","Proxyserver"],e:"Een Domain Controller vereist een serverbesturingssysteem."},
+ {t:"os",q:"Welke rollen zijn mogelijk op Windows Server 2022?",o:["Alle rollen (DC, DNS, DHCP, application server, …)","Alles behalve application server","Enkel DC en DNS","Enkel file- en printserver"],e:"Op Windows Server 2022 zijn alle rollen mogelijk, ook application server."},
+ // ad
+ {t:"ad",q:"Wat is Active Directory (AD)?",o:["De 'databank' die alle accounts, beveiliging en relaties bijhoudt","Een server die printopdrachten beheert","Een type netwerkkabel","Een cloudopslagdienst"],e:"AD houdt accounts, beveiliging en relaties bij en vervangt SAM in Windows Server."},
+ {t:"ad",q:"Wat vervangt AD in Windows Server?",o:["SAM","DNS","DHCP","NAT"],e:"AD vervangt SAM (Security Account Manager)."},
+ {t:"ad",q:"Wat is kenmerkend voor DaaS?",o:["Alle DC's zitten in de cloud","Repliceert met lokale DC's","Alle DC's zitten in het eigen LAN","Werkt enkel offline"],e:"DaaS = Directory as a Service: alle DC's in de cloud."},
+ {t:"ad",q:"Wat is kenmerkend voor AD in de cloud (bv. Azure)?",o:["Repliceert met de lokale DC's van de eigen organisatie","Alle DC's zitten in de cloud, geen lokale DC's","Het is hetzelfde als een P2P-netwerk","Het werkt zonder replicatie"],e:"AD in de cloud repliceert met lokale DC's en bewaart DC's op minstens 2 wereldwijde locaties."},
+ {t:"ad",q:"In een P2P-netwerk verander je het wachtwoord van Marie op pc A. Wat gebeurt er op pc D?",o:["Niets: elke pc heeft eigen accounts","Het wachtwoord verandert ook","Marie wordt geblokkeerd","De DC repliceert het"],e:"In P2P is er geen centrale accountdatabank."},
+ {t:"ad",q:"Kun je in een servergestuurd netwerk twee accounts met dezelfde gebruikersnaam maken?",o:["Nee","Ja","Enkel met een RODC","Enkel met DaaS"],e:"In een domein is de gebruikersnaam uniek. In P2P kan het wel (op verschillende pc's)."},
+ {t:"ad",q:"Is er replicatie bij een onsite RODC en een offsite DC?",o:["Ja, maar de RODC heeft enkel leesrechten","Nee, nooit","Enkel als de RODC offline is","Enkel bij DaaS"],e:"Er is wél replicatie; de RODC kan enkel lezen."},
+ {t:"ad",q:"Waar staat RODC voor?",o:["Read-Only Domain Controller","Remote Online Domain Controller","Replicated Online Data Center","Read-Only Data Copy"],e:"RODC = Read-Only Domain Controller."},
+ // h4
+ {t:"h4",q:"Wat is een server?",o:["Een pc die een dienst levert aan het netwerk","Een pc die gebruikmaakt van een dienst","Een netwerkkabel","Een wifi-versterker"],e:"Server = levert diensten. Client = gebruikt diensten."},
+ {t:"h4",q:"Wat doet een proxyserver (volgens de toets)?",o:["Controleert WAN-verkeer en verbergt IP-adressen","Levert webpagina's","Deelt IP-adressen uit","Slaat bestanden op"],e:"Proxy: WAN-verkeer controleren, IP-adressen verbergen."},
+ {t:"h4",q:"Waarom is een P2P-netwerk moeilijk te beheren?",o:["Elke pc heeft een eigen beveiliging en accountbeheer","Er is te veel replicatie","Alle pc's hangen aan één DC","Het werkt enkel met glasvezel"],e:"Geen centrale server: alles moet per pc. Voorbeeld: een torrent-netwerk."},
+ {t:"h4",q:"Wat betekent replicatie tussen DC's?",o:["Het synchroon houden van de gegevens tussen de DC's","Aanvragen verdelen bij piekmomenten","Een back-up maken naar de cloud","Domeinnamen vertalen"],e:"Replicatie = gegevens synchroon houden. Load balancing = aanvragen verdelen."},
+ {t:"h4",q:"Wat betekent load balancing bij meerdere DC's?",o:["Bij piekmomenten de aanvragen over meerdere DC's verdelen","De gegevens van de DC's synchroon houden","Wachtwoorden versleutelen","IP-adressen uitdelen"],e:"Load balancing verdeelt de belasting en verbetert de veiligheid."},
+ {t:"h4",q:"Wat is een voordeel van een lokaal AD-systeem?",o:["Snelle toegang en geen internetverbinding nodig","Wereldwijde toegang","Automatische back-ups in de cloud","Minder hardwarekosten"],e:"Lokaal AD: snel, zonder internet. DaaS: wereldwijd, automatische back-ups, minder hardware."},
+ {t:"h4",q:"Wat is een voordeel van DaaS?",o:["Wereldwijde toegang, automatische back-ups en minder hardwarekosten","Geen internetverbinding nodig","Alle DC's in het eigen LAN","Volledig offline te gebruiken"],e:"DaaS: alle DC's in de cloud."},
+ {t:"h4",q:"Waar staat SAM voor?",o:["Security Account Manager","Safety Access Member","Server Access Manager","Secure Area Map"],e:"SAM = Security Account Manager (vervangen door AD op Windows Server)."},
+ {t:"h4",q:"Waar staat MAC voor?",o:["Media Access Control","Machine Address Code","Main Access Controller","Media Address Card"],e:"MAC = Media Access Control."},
+ {t:"h4",q:"Waar staat DHCP voor?",o:["Dynamic Host Configuration Protocol","Domain Host Control Protocol","Dynamic Hypertext Control Protocol","Data Host Connection Point"],e:"DHCP = Dynamic Host Configuration Protocol."},
+ {t:"h4",q:"Welke dienst voorziet toestellen in een scope automatisch van een IP-configuratie?",o:["DHCP","DNS","AD","SAN"],e:"Dat is DHCP, niet DNS."},
+ {t:"h4",q:"Wie kan gebruikmaken van de SAN-infrastructuur?",o:["Enkel de servers vanuit het LAN-gedeelte","Alle clients via wifi","Iedereen op het internet","Enkel de router"],e:"Waar: enkel de servers vanuit het LAN gebruiken de SAN."},
+ {t:"h4",q:"Wat kan een RODC wel (volgens de toets H4)?",o:["Aanmeldingen afhandelen, maar geen wachtwoordwijzigingen doen","Wachtwoorden wijzigen zonder verbinding met de DC","Accounts aanmaken","Niets: hij is altijd offline"],e:"Toets H4: een RODC kan geen wachtwoordwijzigingen doen, enkel aanmeldingen afhandelen."},
+ // tcp
+ {t:"tcp",q:"Waar staat TCP voor?",o:["Transmission Control Protocol","Transfer Control Packet","Transmission Connection Protocol","Total Control Protocol"],e:"TCP = Transmission Control Protocol."},
+ {t:"tcp",q:"Welk protocol heeft foutcorrectie en is betrouwbaar?",o:["TCP","UDP","Beide","Geen van beide"],e:"TCP: foutcorrectie, betrouwbaar, unicast."},
+ {t:"tcp",q:"Welk protocol wordt vooral voor telefonie gebruikt?",o:["UDP","TCP","DHCP","DNS"],e:"UDP: telefonie, multicast, geen foutcorrectie."},
+ {t:"tcp",q:"Bij welk protocol hoort 'enkel een volledigheidscheck' en 'geen foutcorrectie'?",o:["UDP","TCP","IP","NAT"],e:"UDP controleert enkel of alles er is, verbetert niets."},
+ {t:"tcp",q:"Hoort unicast bij TCP of UDP?",o:["TCP","UDP"],e:"Unicast → TCP, multicast → UDP (zoals in de verwerkingsopdracht)."},
+ {t:"tcp",q:"Wat is de EERSTE stap van een TCP-verbinding?",o:["Verzender identificeert de ontvanger","Verzender stuurt de eigenlijke pakketten","Ontvanger stuurt een bevestiging","Ontvanger doet foutcorrectie"],e:"1. ontvanger identificeren → 2. antwoord sturen → 3. antwoord ontvangen → …"},
+ {t:"tcp",q:"Wat gebeurt er direct NADAT de verzender de eigenlijke pakketten stuurt?",o:["Ontvanger: pakketten ontvangen","Verzender: bevestigingen ontvangen","Ontvanger: antwoord sturen","Verzender: ontvanger identificeren"],e:"6. eigenlijke pakketten → 7. pakketten ontvangen → 8. foutcorrectie → 9. bevestiging → 10. bevestigingen ontvangen."},
+ {t:"tcp",q:"Wat is de LAATSTE stap van een TCP-verbinding?",o:["Verzender ontvangt de bevestigingen","Ontvanger doet foutcorrectie","Verzender stuurt informatie over pakketten","Ontvanger ontvangt informatie"],e:"Stap 10: bevestigingen ontvangen (verzender)."},
+ {t:"tcp",q:"Hoeveel bits telt een IPv6-adres?",o:["128 bits (16 bytes)","32 bits (4 bytes)","64 bits (8 bytes)","48 bits (6 bytes)"],e:"IPv6 = 128 bits, IPv4 = 32 bits."},
+ {t:"tcp",q:"Welk adres is een IPv6-adres?",o:["2001:0DB8:AC10:FE01::","172.164.250.201","192.168.1.1","00:1A:2B:3C:4D:5E"],e:"IPv6 is hexadecimaal, in groepen van 4, en een groep nullen wordt ':'."},
+ {t:"tcp",q:"Hoeveel IPv4-adressen zijn er ongeveer mogelijk?",o:["± 4 miljard","± 4 miljoen","± 256","Onbeperkt"],e:"2^32 ≈ 4,3 miljard."},
+ {t:"tcp",q:"Hoe is een IPv4-adres opgebouwd?",o:["4 groepjes met een waarde tussen 0 en 255","8 groepen van 4 hexadecimale tekens","6 paren hexadecimale tekens","2 groepen van 16 bits"],e:"IPv4: 4 bytes, elk 0–255."},
+ // bin
+ {t:"bin",q:"Wat is 186 in hexadecimaal?",o:["0xBA","0xAB","0xB6","0xCA"],e:"186 = 1011 1010 → B A."},
+ {t:"bin",q:"Wat is binair 1001 in decimaal?",o:["9","10","5","17"],e:"8 + 1 = 9."},
+ {t:"bin",q:"Wat is binair 1101000 in decimaal?",o:["104","52","208","100"],e:"64 + 32 + 8 = 104."},
+ {t:"bin",q:"Wat is 36 in binair?",o:["0010 0100","0010 0010","0100 1000","0011 0110"],e:"32 + 4 = 36."},
+ {t:"bin",q:"Wat is 113 in binair?",o:["0111 0001","0111 0011","0110 0001","0101 0001"],e:"64 + 32 + 16 + 1 = 113."},
+ {t:"bin",q:"Wat is 92 in binair?",o:["0101 1100","0101 1010","0110 1100","0100 1100"],e:"64 + 16 + 8 + 4 = 92."},
+ {t:"bin",q:"Wat is 0x3D in decimaal?",o:["61","53","45","63"],e:"3×16 + 13 = 61."},
+ {t:"bin",q:"Wat is 0x7D in decimaal?",o:["125","117","127","109"],e:"7×16 + 13 = 125."},
+ // h5
+ {t:"h5",q:"Waar staat UDP voor?",o:["User Datagram Protocol","User Data Protocol","Universal Datagram Protocol","Unified Data Packet"],e:"UDP = User Datagram Protocol."},
+ {t:"h5",q:"Wat doet IP in het TCP/IP-model?",o:["Zorgt voor de adressering van de datapakketten","Zorgt voor het versturen en de foutcorrectie","Vertaalt domeinnamen","Versterkt het signaal"],e:"TCP = versturen, IP = adresseren."},
+ {t:"h5",q:"Wat is multicast?",o:["Berichten naar 1 of meer ontvangers","Berichten naar exact 1 ontvanger","Berichten naar geen enkele ontvanger","Berichten enkel binnen een VLAN"],e:"Unicast = 1 ontvanger, multicast = 1 of meer."},
+ {t:"h5",q:"Waarom is UDP geschikter voor VoIP en videostreaming?",o:["UDP is sneller dan TCP","UDP heeft betere foutcorrectie","UDP is betrouwbaarder","UDP gebruikt IPv6"],e:"Geen foutcorrectie of herverzending → sneller."},
+ {t:"h5",q:"Wat zijn de 3 delen van een IPv6-adres?",o:["Site prefix, subnet ID, interface ID","Netwerk, host, poort","MAC, IP, DNS","Prefix, gateway, mask"],e:"Site prefix – subnet ID – interface ID."},
+ {t:"h5",q:"Wat is de functie van ping?",o:["Testen of een apparaat in het netwerk bereikbaar is","IP-adressen uitdelen","Domeinnamen vertalen","Een wifisignaal versterken"],e:"Ping test de bereikbaarheid van een apparaat."},
+ {t:"h5",q:"Wat betekent TTL?",o:["Time To Live: hoe lang een pakket mag bestaan voor het weggegooid wordt","Total Transfer Length: grootte van een pakket","Transmission Time Limit: max. downloadtijd","Time To Load: laadtijd van een webpagina"],e:"TTL = Time To Live."},
+ {t:"h5",q:"Wat is 1100 0010 in decimaal?",o:["194","86","196","130"],e:"128 + 64 + 2 = 194 = 0xC2."},
+ {t:"h5",q:"Wat is 216 in hexadecimaal?",o:["0xD8","0xC8","0xD6","0x8D"],e:"216 = 1101 1000 → D 8."},
+ // dom
+ {t:"dom",q:"Wat is een collision domain?",o:["Een deel van het netwerk waarin pakketten kunnen botsen als twee apparaten tegelijk verzenden","Een deel van het netwerk waarin een broadcast verspreid mag worden","Een netwerk zonder enige kans op botsingen","Een virtueel netwerk"],e:"Collision domain = waar botsingen kunnen gebeuren."},
+ {t:"dom",q:"Wat is een broadcast domain?",o:["Een deel van het netwerk waarin een broadcast wél verspreid mag worden","Een deel van het netwerk beperkt tot één collision domain","Een deel van het netwerk waar pakketten botsen","Alle apparaten ongeacht de router"],e:"Broadcast domain = zo ver als een broadcast mag gaan (tot aan de router)."},
+ {t:"dom",q:"Wat is een VLAN?",o:["Een fysiek netwerk opgesplitst in meerdere logische netwerken (aparte subnetten)","Een netwerk met enkel fysieke verbindingen","Een netwerk waarin iedereen hetzelfde IP-adres heeft","Een technologie enkel voor wifi"],e:"VLAN = Virtual Local Area Network."},
+ {t:"dom",q:"Waar staat VLAN voor?",o:["Virtual Local Area Network","Very Large Area Network","Virtual Linked Access Node","Variable LAN"],e:"Virtual Local Area Network."}
+];
+
+
+
+/* ============================================================
+   EXTRA META
+   ============================================================ */
+const META = {
+  kab:{s:"Bekabeling",c:"#2f6fde"}, sch:{s:"Schema's",c:"#f08a24"}, comp:{s:"Componenten",c:"#2e9e5b"},
+  srv:{s:"Servers",c:"#8a5a3b"}, os:{s:"OS",c:"#8c959f"}, ad:{s:"AD & DC",c:"#e8c31e"},
+  h4:{s:"Toets H4",c:"#d93b3b"}, tcp:{s:"TCP/UDP",c:"#7d4cdb"}, bin:{s:"Binair",c:"#eef1f4"},
+  h5:{s:"TCP/IP",c:"#22272c"}, dom:{s:"Domains",c:"#e86ba8"}
+};
+
+/* ============================================================
+   HELPERS + STATE
+   ============================================================ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k,d){try{const v=localStorage.getItem("nwb2_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("nwb2_"+k,JSON.stringify(v))}catch(e){}}};
+const cardId=c=>c.t+"|"+c.f;
+const cvar=t=>`--c:${META[t].c}`;
+let sel=store.get("sel",TOPICS.map(t=>t.id)).filter(id=>TN[id]);
+let known=new Set(store.get("known",[]));
+let qstat=store.get("qstat",{}); // question text -> true/false (last answer)
+const saveQ=(q,ok)=>{if(q.gen)return;qstat[q.q]=ok;store.set("qstat",qstat);paintLeds()};
+
+function mastery(t){
+  const cs=CARDS.filter(c=>c.t===t),qs=MCQ.filter(q=>q.t===t);
+  const k=cs.filter(c=>known.has(cardId(c))).length,g=qs.filter(q=>qstat[q.q]===true).length;
+  const touched=k+qs.filter(q=>q.q in qstat).length;
+  return {p:(k+g)/(cs.length+qs.length),touched};
+}
+
+/* ---------- rack ---------- */
+const listeners=new Set();
+function buildRack(){
+  $("#ports").innerHTML=TOPICS.map((t,i)=>`<button class="port" data-t="${t.id}" style="${cvar(t.id)};--i:${i}" aria-pressed="${sel.includes(t.id)}" title="${esc(t.n)}" aria-label="Poort ${i+1}: ${esc(t.n)}">
+    <span class="leds"><span class="led" data-l="m"></span></span>
+    <span class="jack"><span class="plug"></span></span>
+    <span class="pn">${i+1}</span><span class="pl">${esc(META[t.id].s)}</span></button>`).join("");
+  $("#ports").addEventListener("click",e=>{
+    const p=e.target.closest(".port");if(!p)return;const id=p.dataset.t;
+    sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];commitSel();
+  });
+  $("#allin").onclick=()=>{sel=sel.length===TOPICS.length?[]:TOPICS.map(t=>t.id);commitSel()};
+  setTimeout(()=>$("#rack").classList.remove("boot"),1900);
+  paintRack();
+}
+function commitSel(){store.set("sel",sel);paintRack();listeners.forEach(f=>f())}
+function paintRack(){
+  document.querySelectorAll(".port").forEach(p=>p.setAttribute("aria-pressed",sel.includes(p.dataset.t)));
+  $("#plugcount").textContent=`${sel.length} van ${TOPICS.length} ingeplugd.`;
+  $("#allin").textContent=sel.length===TOPICS.length?"Alles uittrekken":"Alles inpluggen";
+  paintLeds();
+}
+function paintLeds(){
+  document.querySelectorAll(".port").forEach(p=>{
+    const m=mastery(p.dataset.t);const l=p.querySelector(".led");
+    l.className="led"+(m.p>=.8?" g":m.touched?" a":"");
+    p.title=`${TN[p.dataset.t]}: ${Math.round(m.p*100)}% gekend`;
+  });
+}
+
+/* ---------- generated conversion questions ---------- */
+const B8=v=>{const s=v.toString(2).padStart(8,"0");return s.slice(0,4)+" "+s.slice(4)};
+const HX=v=>"0x"+v.toString(16).toUpperCase().padStart(2,"0");
+function genBinQ(){
+  const n=Math.floor(Math.random()*240)+12;
+  const alt=[];for(const d of shuffle([1,2,4,8,16,32])){alt.push(n^d);if(alt.length===3)break}
+  const k=Math.floor(Math.random()*4);
+  if(k===0)return{t:"bin",gen:1,q:`Wat is ${n} in binair?`,o:[B8(n),...alt.map(B8)],e:`${n} = ${B8(n)} = ${HX(n)}`};
+  if(k===1)return{t:"bin",gen:1,q:`Wat is binair ${B8(n)} in decimaal?`,o:[String(n),...alt.map(String)],e:`${B8(n)} = ${n} = ${HX(n)}`};
+  if(k===2)return{t:"bin",gen:1,q:`Wat is ${n} in hexadecimaal?`,o:[HX(n),...alt.map(HX)],e:`${n} = ${B8(n)} = ${HX(n)}`};
+  return{t:"bin",gen:1,q:`Wat is ${HX(n)} in decimaal?`,o:[String(n),...alt.map(String)],e:`${HX(n)} = ${B8(n)} = ${n}`};
+}
+function prepQ(q){const correct=q.o[0];const opts=q.o.length===2?q.o.slice():shuffle(q.o);return{...q,opts,correct}}
+const emptySel=`<div class="sheet"><h3>Geen enkele poort ingeplugd</h3><p class="muted">Klik hierboven op een poort om een onderwerp te kiezen, of plug alles in.</p><button class="btn" onclick="sel=TOPICS.map(t=>t.id);commitSel()">Alles inpluggen</button></div>`;
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+const routes={home,flash,quiz,exam,bin,sum};
+let cleanup=null;
+function go(){
+  const r=(location.hash||"#home").slice(1);const key=routes[r]?r:"home";
+  if(cleanup){cleanup();cleanup=null}listeners.clear();
+  document.querySelectorAll("#nav a").forEach(a=>{a.classList.toggle("on",a.dataset.r===key);a.toggleAttribute("aria-current",a.dataset.r===key)});
+  $("#rackwrap").hidden=(key==="bin");$("#rack").classList.toggle("compact",key!=="home");document.body.classList.toggle("is-home",key==="home");
+  const app=$("#app");app.innerHTML="";routes[key](app);
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",go);
+
+/* ============================================================
+   HOME
+   ============================================================ */
+function home(app){
+  const draw=()=>{
+    const cs=CARDS.filter(c=>sel.includes(c.t)),qs=MCQ.filter(q=>sel.includes(q.t));
+    const kn=cs.filter(c=>known.has(cardId(c))).length;
+    const best=store.get("best",null);
+    app.innerHTML=`<div class="split">
+      <ul class="modelist">
+        <li><a href="#flash"><b>Flashcards</b><span>Vraag lezen, antwoord in je hoofd, kaart omdraaien.</span><em>${kn} / ${cs.length} gekend</em></a></li>
+        <li><a href="#quiz"><b>Quiz</b><span>Meerkeuze met meteen de uitleg erbij.</span><em>${qs.length} vragen</em></a></li>
+        <li><a href="#exam"><b>Proefexamen</b><span>Op tijd, zonder hulp, punten op 20 achteraf.</span><em>${best!==null?`Beste: ${best}/20`:"Nog niet gedaan"}</em></a></li>
+        <li><a href="#bin"><b>Binair rekenen</b><span>Decimaal, binair en hex omzetten met de bitschakelaars.</span><em>Eindeloos</em></a></li>
+        <li><a href="#sum"><b>Samenvatting</b><span>Alle antwoorden per toets, doorzoekbaar.</span><em>${cs.length} begrippen</em></a></li>
+      </ul>
+      <aside class="tips">
+        <h3 style="color:var(--ink)">Zo werkt het</h3>
+        <p>Elke poort op de switch is een toets. Een ingeplugde kabel betekent dat dat onderwerp meedoet in flashcards, quiz, proefexamen en samenvatting.</p>
+        <p>De LED gaat oranje branden zodra je aan een onderwerp begint en groen als je 80% kent. Je voortgang blijft op dit toestel bewaard.</p>
+        <p>Op een pc: <kbd>spatie</kbd> draait een kaart om, <kbd>←</kbd> en <kbd>→</kbd> zijn "nog niet" en "ken ik", <kbd>1</kbd> tot <kbd>4</kbd> kiezen een antwoord.</p>
+      </aside></div>`;
+  };
+  draw();listeners.add(draw);
+}
+
+/* ============================================================
+   FLASHCARDS
+   ============================================================ */
+function flash(app){
+  let only=store.get("only",false),deck=[],i=0,flipped=false;
+  app.innerHTML=`<div class="spread" style="margin-bottom:14px"><h2>Flashcards</h2>
+    <div class="row"><label class="check"><input type="checkbox" id="only" ${only?"checked":""}>Alleen wat ik nog niet ken</label>
+    <button class="btn ghost" id="shuf">Schudden</button></div></div><div id="fbody"></div>`;
+  const body=$("#fbody");
+  $("#only").onchange=e=>{only=e.target.checked;store.set("only",only);build()};
+  $("#shuf").onclick=()=>{deck=shuffle(deck);i=0;flipped=false;render()};
+  function build(){deck=CARDS.filter(c=>sel.includes(c.t)&&(!only||!known.has(cardId(c))));i=0;flipped=false;render()}
+  function mark(k){
+    const c=deck[i];if(!c)return;const id=cardId(c);
+    k?known.add(id):known.delete(id);store.set("known",[...known]);paintLeds();
+    if(only&&k)deck.splice(i,1);else i++;
+    flipped=false;render();
+  }
+  function render(){
+    if(!sel.length){body.innerHTML=emptySel;return}
+    const all=CARDS.filter(c=>sel.includes(c.t)),kn=all.filter(c=>known.has(cardId(c))).length;
+    if(!deck.length||i>=deck.length){
+      const done=!deck.length&&only;
+      body.innerHTML=`<div class="sheet"><h3>${done?"Je kent ze allemaal.":"Stapel doorlopen."}</h3><p class="muted">${kn} van de ${all.length} kaarten staan op gekend.</p>
+        <div class="row"><button class="btn" id="again">${done?"Alle kaarten opnieuw":"Nog een keer"}</button>${!done&&kn<all.length?`<button class="btn ghost" id="unk">Alleen de ${all.length-kn} die ik nog niet ken</button>`:""}<button class="btn ghost" id="reset">Alles terug op ongekend</button></div></div>`;
+      $("#again").onclick=()=>{if(done){only=false;store.set("only",false);$("#only").checked=false}build();deck=shuffle(deck);render()};
+      const u=$("#unk");if(u)u.onclick=()=>{only=true;store.set("only",true);$("#only").checked=true;build()};
+      $("#reset").onclick=()=>{if(confirm("Alle kaarten terug op ongekend zetten?")){known=new Set();store.set("known",[]);paintLeds();build()}};
+      return;
+    }
+    const c=deck[i];
+    body.innerHTML=`<div class="meter" style="margin-bottom:12px"><i style="width:${kn/all.length*100}%"></i></div>
+      <div class="flip ${flipped?"on":""}" id="fc" role="button" tabindex="0" aria-label="Kaart omdraaien" style="${cvar(c.t)}">
+        <div class="in">
+          <div class="face"><span class="cable">${esc(TN[c.t])}</span><div class="q">${esc(c.f)}</div><div class="foot"><span>Tik om om te draaien</span><span>${i+1} / ${deck.length}</span></div></div>
+          <div class="face back"><span class="cable">Antwoord</span><div class="a">${esc(c.b)}${c.w?`<div class="note"><b>Let op.</b> ${esc(c.w)}</div>`:""}</div><div class="foot"><span>${known.has(cardId(c))?"Staat op gekend":"Nog niet gekend"}</span><span>${i+1} / ${deck.length}</span></div></div>
+        </div></div>
+      <div class="cardnav"><button class="btn ghost" id="prev" ${i===0?"disabled":""} aria-label="Vorige kaart">Terug</button>
+        <button class="btn nope" id="no">Nog niet</button><button class="btn good" id="yes">Ken ik</button></div>`;
+    const fc=$("#fc");fc.onclick=()=>{flipped=!flipped;fc.classList.toggle("on",flipped)};
+    $("#no").onclick=()=>mark(false);$("#yes").onclick=()=>mark(true);
+    $("#prev").onclick=()=>{if(i>0){i--;flipped=false;render()}};
+  }
+  const key=e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;
+    if(e.code==="Space"||(e.key==="Enter"&&e.target.id==="fc")){const fc=$("#fc");if(fc){e.preventDefault();fc.click()}}
+    else if(e.key==="ArrowRight")$("#yes")&&$("#yes").click();
+    else if(e.key==="ArrowLeft")$("#no")&&$("#no").click();};
+  document.addEventListener("keydown",key);cleanup=()=>document.removeEventListener("keydown",key);
+  listeners.add(build);build();
+}
+
+/* ============================================================
+   QUIZ
+   ============================================================ */
+function quiz(app){
+  let qs=[],i=0,score=0,answered=false,wrong=[];
+  let extra=store.get("extra",true);
+  app.innerHTML=`<div class="spread" style="margin-bottom:14px"><h2>Quiz</h2>
+    <div class="row"><label class="check"><input type="checkbox" id="extra" ${extra?"checked":""}>Extra omzetvragen</label><button class="btn ghost" id="restart">Opnieuw beginnen</button></div></div><div id="qbody"></div>`;
+  const body=$("#qbody");
+  $("#extra").onchange=e=>{extra=e.target.checked;store.set("extra",extra);start()};
+  $("#restart").onclick=()=>start();
+  function start(list){
+    if(list)qs=shuffle(list).map(prepQ);
+    else{const pool=MCQ.filter(q=>sel.includes(q.t));if(extra&&sel.includes("bin"))for(let k=0;k<5;k++)pool.push(genBinQ());qs=shuffle(pool).map(prepQ)}
+    i=0;score=0;wrong=[];render();
+  }
+  function render(){
+    if(!sel.length){body.innerHTML=emptySel;return}
+    if(i>=qs.length){
+      body.innerHTML=`<div class="sheet stack"><div class="score">${score}<small> / ${qs.length} juist</small></div>
+        <div class="row">${wrong.length?`<button class="btn" id="rw">Mijn ${wrong.length} fouten opnieuw</button>`:""}<button class="btn ghost" id="ag">Nieuwe ronde</button></div></div>
+        ${wrong.length?`<div class="sheet" style="margin-top:14px"><h3>Nog eens bekijken</h3>${wrong.map(w=>`<div class="review"><b>${esc(w.q)}</b><div>${esc(w.correct)}</div><div class="muted">${esc(w.e||"")}</div></div>`).join("")}</div>`:""}`;
+      const rw=$("#rw");if(rw)rw.onclick=()=>start(wrong);$("#ag").onclick=()=>start();return;
+    }
+    const q=qs[i];answered=false;
+    body.innerHTML=`<div class="sheet" style="${cvar(q.t)}"><div class="spread"><span class="cable">${esc(TN[q.t])}</span><span class="muted">Vraag ${i+1} van ${qs.length}, ${score} juist</span></div>
+      <div class="meter" style="margin-top:10px"><i style="width:${i/qs.length*100}%"></i></div>
+      <p class="qtext">${esc(q.q)}</p>
+      <div>${q.opts.map((o,k)=>`<button class="opt" data-k="${k}"><kbd>${k+1}</kbd><span>${esc(o)}</span></button>`).join("")}</div><div id="fb"></div></div>`;
+    body.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+  }
+  function answer(k){
+    if(answered)return;answered=true;const q=qs[i],ok=q.opts[k]===q.correct;
+    if(ok)score++;else wrong.push({t:q.t,q:q.q,o:q.o,e:q.e,correct:q.correct,gen:q.gen});saveQ(q,ok);
+    body.querySelectorAll(".opt").forEach((b,x)=>{b.disabled=true;if(q.opts[x]===q.correct)b.classList.add("good");else if(x===k)b.classList.add("wrong")});
+    const fb=$("#fb");
+    fb.innerHTML=`<div class="verdict ${ok?"good":"wrong"}"><b>${ok?"Juist.":"Niet juist. Het is: "+esc(q.correct)}</b>${q.e?esc(q.e):""}</div>
+      <div class="row end" style="margin-top:12px"><button class="btn" id="nx">${i+1<qs.length?"Volgende vraag":"Bekijk je score"}</button></div>`;
+    const nx=$("#nx");nx.onclick=()=>{i++;render()};nx.focus({preventScroll:true});
+    fb.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  const key=e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;
+    if(/^[1-4]$/.test(e.key)&&!answered){const b=body.querySelector(`.opt[data-k="${+e.key-1}"]`);b&&b.click()}};
+  document.addEventListener("keydown",key);cleanup=()=>document.removeEventListener("keydown",key);
+  listeners.add(()=>start());start();
+}
+
+/* ============================================================
+   EXAM
+   ============================================================ */
+function exam(app){
+  let qs=[],ans=[],cur=0,timer=null,end=0,done=false;
+  const stopT=()=>{if(timer){clearInterval(timer);timer=null}};
+  const setRack=v=>{$("#rackwrap").hidden=!v};
+  setup();
+  function setup(){
+    done=false;setRack(true);
+    const draw=()=>{
+      const pool=MCQ.filter(q=>sel.includes(q.t)).length+(sel.includes("bin")?5:0);
+      app.innerHTML=!sel.length?emptySel:`<div class="split"><div class="sheet stack">
+        <h2>Proefexamen</h2>
+        <p class="muted">Vragen uit de ingeplugde onderwerpen, door elkaar. Pas na het indienen zie je wat juist was. Je krijgt een score op 20.</p>
+        <div class="row" style="align-items:stretch">
+          <label class="field" style="flex:1;min-width:140px">Aantal vragen<select id="n">${[20,30,50].filter(x=>x<pool).map(x=>`<option value="${x}" ${x===30?"selected":""}>${x}</option>`).join("")}<option value="${pool}" ${pool<=30?"selected":""}>Alle ${pool}</option></select></label>
+          <label class="field" style="flex:1;min-width:140px">Tijd<select id="tm"><option value="0">Zonder timer</option><option value="15">15 minuten</option><option value="25" selected>25 minuten</option><option value="40">40 minuten</option><option value="60">60 minuten</option></select></label>
+        </div>
+        <button class="btn" id="go" style="width:100%">Examen starten</button></div>
+        <aside class="tips"><h3 style="color:var(--ink)">Afspraken</h3><p>Je kunt terugbladeren en antwoorden aanpassen tot je indient.</p><p>Loopt de tijd af, dan wordt je examen automatisch ingediend.</p><p>De poorten worden pas meegeteld voor de LED's als je indient.</p></aside></div>`;
+      const g=$("#go");if(g)g.onclick=begin;
+    };
+    draw();listeners.clear();listeners.add(draw);
+  }
+  function begin(){
+    const n=+$("#n").value,tm=+$("#tm").value;
+    const by={};sel.forEach(t=>by[t]=shuffle(MCQ.filter(q=>q.t===t)));
+    if(by.bin){for(let k=0;k<5;k++)by.bin.push(genBinQ());by.bin=shuffle(by.bin)}
+    const pick=[];while(pick.length<n){let add=false;for(const t of shuffle(sel)){if(by[t].length&&pick.length<n){pick.push(by[t].pop());add=true}}if(!add)break}
+    qs=shuffle(pick).map(prepQ);ans=new Array(qs.length).fill(null);cur=0;listeners.clear();setRack(false);
+    end=tm?Date.now()+tm*60000:0;if(tm)timer=setInterval(tick,1000);render();
+  }
+  function tick(){const el=$("#tmr"),left=Math.max(0,end-Date.now());
+    if(el){el.textContent=`${Math.floor(left/60000)}:${String(Math.floor(left/1000)%60).padStart(2,"0")}`;el.classList.toggle("low",left<60000)}
+    if(left<=0){stopT();submit(true)}}
+  function render(){
+    const q=qs[cur],na=ans.filter(a=>a!==null).length;
+    app.innerHTML=`<div class="sheet" style="${cvar(q.t)}">
+      <div class="spread"><b>Vraag ${cur+1} van ${qs.length}</b>${end?`<span class="timer" id="tmr" aria-live="off"></span>`:""}</div>
+      <div class="meter" style="margin:10px 0 4px"><i style="width:${na/qs.length*100}%"></i></div>
+      <span class="cable" style="margin-top:8px">${esc(TN[q.t])}</span>
+      <p class="qtext">${esc(q.q)}</p>
+      ${q.opts.map((o,k)=>`<button class="opt ${ans[cur]===k?"sel":""}" data-k="${k}"><kbd>${k+1}</kbd><span>${esc(o)}</span></button>`).join("")}
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="pv" ${cur===0?"disabled":""}>Vorige</button><span style="flex:1"></span>${cur<qs.length-1?`<button class="btn ghost" id="nx">Volgende</button>`:`<button class="btn" id="sb">Examen indienen</button>`}</div></div>
+      <div class="sheet" style="margin-top:14px"><div class="spread" style="margin-bottom:10px"><b>${na} van ${qs.length} beantwoord</b><span class="row"><button class="btn ghost" id="stop">Stoppen</button><button class="btn" id="sb2">Indienen</button></span></div>
+      <div class="grid-ports">${qs.map((_,k)=>`<button data-j="${k}" class="${ans[k]!==null?"ans":""} ${k===cur?"cur":""}" aria-label="Vraag ${k+1}">${k+1}</button>`).join("")}</div></div>`;
+    if(end)tick();
+    app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ans[cur]=+b.dataset.k;if(cur<qs.length-1)cur++;render()});
+    app.querySelectorAll(".grid-ports button").forEach(b=>b.onclick=()=>{cur=+b.dataset.j;render()});
+    $("#pv").onclick=()=>{cur--;render()};const nx=$("#nx");if(nx)nx.onclick=()=>{cur++;render()};
+    const sb=$("#sb");if(sb)sb.onclick=()=>submit(false);$("#sb2").onclick=()=>submit(false);
+    $("#stop").onclick=()=>{if(confirm("Stoppen? Je antwoorden gaan verloren.")){stopT();setup()}};
+  }
+  function submit(timeUp){
+    if(done)return;const open=ans.filter(a=>a===null).length;
+    if(!timeUp&&open&&!confirm(`Nog ${open} ${open===1?"vraag":"vragen"} open. Toch indienen?`))return;
+    done=true;stopT();
+    let score=0;const per={};
+    qs.forEach((q,k)=>{const ok=ans[k]!==null&&q.opts[ans[k]]===q.correct;if(ok)score++;if(!q.gen)qstat[q.q]=ok;per[q.t]=per[q.t]||{g:0,n:0};per[q.t].n++;if(ok)per[q.t].g++});
+    store.set("qstat",qstat);
+    const on20=Math.round(score/qs.length*200)/10,best=store.get("best",null);if(best===null||on20>best)store.set("best",on20);
+    setRack(true);paintLeds();
+    const verdict=on20>=16?"Dit zit goed. Herhaal enkel de rode regels hieronder.":on20>=12?"Voldoende, maar er zitten nog gaten in. Begin bij het zwakste onderwerp.":on20>=10?"Net erdoor. Neem de onderwerpen onderaan de lijst nog eens door.":"Nog niet genoeg. Lees eerst de samenvatting en doe daarna de flashcards.";
+    app.innerHTML=`<div class="split"><div class="sheet stack">${timeUp?`<div class="note"><b>Tijd om.</b> Je examen is automatisch ingediend.</div>`:""}
+      <div class="score">${String(on20).replace(".",",")}<small> / 20</small></div><p style="margin:0">${score} van de ${qs.length} vragen juist. ${verdict}</p>
+      <div class="row"><button class="btn" id="again">Nieuw proefexamen</button>${per&&Object.keys(per).length?`<a class="btn ghost" href="#flash" style="text-decoration:none;display:inline-flex;align-items:center">Naar de flashcards</a>`:""}</div></div>
+      <div class="sheet"><h3>Per onderwerp</h3><table class="results">${Object.entries(per).sort((a,b)=>a[1].g/a[1].n-b[1].g/b[1].n).map(([t,v])=>{const r=v.g/v.n;return `<tr><td><span class="cable" style="${cvar(t)};color:var(--ink)">${esc(TN[t])}</span></td><td><span class="bar"><i style="width:${r*100}%;background:${r>=.6?"var(--ok)":"var(--bad)"}"></i></span>${v.g}/${v.n}</td></tr>`}).join("")}</table></div></div>
+      <div class="sheet" style="margin-top:14px"><h3>Alle vragen nakijken</h3>${qs.map((q,k)=>{const ok=ans[k]!==null&&q.opts[ans[k]]===q.correct;return `<div class="review"><b>${k+1}. ${esc(q.q)}</b>${ok?`<div style="color:var(--ok)">Juist: ${esc(q.correct)}</div>`:`<div class="you">Jij: ${ans[k]===null?"niet beantwoord":esc(q.opts[ans[k]])}</div><div>Juist: <b style="display:inline">${esc(q.correct)}</b></div>`}<div class="muted">${esc(q.e||"")}</div></div>`}).join("")}</div>`;
+    $("#again").onclick=setup;window.scrollTo(0,0);
+  }
+  const key=e=>{if(done||!qs.length||/INPUT|SELECT/.test(e.target.tagName))return;
+    if(/^[1-4]$/.test(e.key)){const b=app.querySelector(`.opt[data-k="${+e.key-1}"]`);b&&b.click()}
+    else if(e.key==="ArrowRight"){const n=$("#nx");n&&n.click()}else if(e.key==="ArrowLeft"){const p=$("#pv");p&&!p.disabled&&p.click()}};
+  document.addEventListener("keydown",key);cleanup=()=>{stopT();document.removeEventListener("keydown",key)};
+}
+
+/* ============================================================
+   BINARY TRAINER
+   ============================================================ */
+function bin(app){
+  const MODES={
+    d2b:{n:"Decimaal naar binair",show:v=>String(v),to:"Zet de juiste bits aan",bits:true},
+    b2d:{n:"Binair naar decimaal",show:B8,to:"Typ het decimale getal",chk:(a,v)=>/^\d+$/.test(a)&&+a===v,ph:"bv. 186",im:"numeric"},
+    d2h:{n:"Decimaal naar hex",show:v=>String(v),to:"Typ het hexadecimale getal",chk:(a,v)=>/^(0x)?[0-9a-f]{1,2}$/i.test(a)&&parseInt(a.replace(/^0x/i,""),16)===v,ph:"bv. 0xBA",im:"text"},
+    h2d:{n:"Hex naar decimaal",show:HX,to:"Typ het decimale getal",chk:(a,v)=>/^\d+$/.test(a)&&+a===v,ph:"bv. 186",im:"numeric"},
+    b2h:{n:"Binair naar hex",show:B8,to:"Typ het hexadecimale getal",chk:(a,v)=>/^(0x)?[0-9a-f]{1,2}$/i.test(a)&&parseInt(a.replace(/^0x/i,""),16)===v,ph:"bv. 0xBA",im:"text"}
+  };
+  let mode=store.get("bmode","d2b");if(!MODES[mode])mode="d2b";
+  let v=0,bits=0,checked=false,good=0,tot=0,streak=0;
+  app.innerHTML=`<div class="split"><div class="sheet"><div class="spread"><h2>Binair rekenen</h2><span class="muted" id="stat"></span></div>
+    <div class="seg" id="modes" style="margin:12px 0 18px">${Object.entries(MODES).map(([k,m])=>`<button data-m="${k}" class="${k===mode?"on":""}">${m.n}</button>`).join("")}</div>
+    <div id="tr"></div></div>
+    <aside class="tips"><h3 style="color:var(--ink)">Het trucje</h3><p>Een byte heeft 8 bits met de waarden 128, 64, 32, 16, 8, 4, 2 en 1. Trek telkens de grootste waarde af die nog past en zet daar een 1.</p>
+    <p>Voor hex splits je de byte in twee groepjes van 4 bits. Elk groepje is één hexcijfer: 0 tot 9, dan A=10, B=11, C=12, D=13, E=14 en F=15.</p><p>Voorbeeld: 186 = 128 + 32 + 16 + 8 + 2 = 1011 1010 = B A = 0xBA.</p></aside></div>`;
+  $("#modes").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;mode=b.dataset.m;store.set("bmode",mode);document.querySelectorAll("#modes button").forEach(x=>x.classList.toggle("on",x.dataset.m===mode));next()};
+  const stat=()=>$("#stat").textContent=tot?`${good} van ${tot} juist${streak>2?`, ${streak} op rij`:""}`:"";
+  function next(){v=Math.floor(Math.random()*256);bits=0;checked=false;draw();stat()}
+  function explain(){const b=v.toString(2).padStart(8,"0"),parts=[128,64,32,16,8,4,2,1].filter((_,k)=>b[k]==="1");return `${v} = ${parts.join(" + ")||"0"} = ${B8(v)} = ${HX(v)}`}
+  function draw(){
+    const m=MODES[mode];
+    $("#tr").innerHTML=`<p class="muted" style="margin:0 0 6px">${m.to}</p><div class="target">${m.show(v)}</div>
+      ${m.bits?`<div class="bits" id="bits">${[128,64,32,16,8,4,2,1].map((w,k)=>`<button class="bit ${bits&w?"on":""}" data-w="${w}" aria-pressed="${!!(bits&w)}"><b>${bits&w?1:0}</b><span>${w}</span></button>`).join("")}</div>
+        <div class="spread" style="margin-bottom:12px"><span class="muted">Jouw bits zijn samen <b style="color:var(--ink)" id="sumv">${bits}</b></span></div>`
+      :`<form id="f" autocomplete="off" style="margin:18px 0 12px"><input class="ans" id="in" inputmode="${m.im}" placeholder="${m.ph}" spellcheck="false" autocapitalize="off" aria-label="Jouw antwoord"></form>`}
+      <div id="res"></div>
+      <div class="row"><button class="btn" id="ck">Controleren</button><button class="btn ghost" id="skip">Ander getal</button></div>`;
+    if(m.bits){$("#bits").onclick=e=>{const b=e.target.closest(".bit");if(!b||checked)return;bits^=+b.dataset.w;b.classList.toggle("on");b.querySelector("b").textContent=bits&+b.dataset.w?1:0;b.setAttribute("aria-pressed",!!(bits&+b.dataset.w));$("#sumv").textContent=bits}}
+    else{$("#f").onsubmit=e=>{e.preventDefault();$("#ck").click()};$("#in").focus({preventScroll:true})}
+    $("#skip").onclick=next;
+    $("#ck").onclick=()=>{
+      if(checked){next();return}
+      let ok;if(m.bits)ok=bits===v;else{const a=$("#in").value.trim();if(!a){$("#in").focus();return}ok=m.chk(a,v);$("#in").readOnly=true}
+      checked=true;tot++;ok?(good++,streak++):(streak=0);stat();
+      $("#res").innerHTML=`<div class="verdict ${ok?"good":"wrong"}" style="margin-bottom:12px"><b>${ok?"Juist.":"Niet juist."}</b>${esc(explain())}</div>`;
+      $("#ck").textContent="Volgend getal";$("#ck").focus({preventScroll:true});
+    };
+  }
+  next();
+}
+
+/* ============================================================
+   SUMMARY
+   ============================================================ */
+function sum(app){
+  app.innerHTML=`<div class="spread" style="margin-bottom:14px"><h2>Samenvatting</h2><span class="row"><button class="btn ghost" id="oa">Alles openklappen</button></span></div>
+    <input class="search" id="q" type="search" placeholder="Zoek een begrip, bv. DHCP, RODC of multimode" aria-label="Zoeken"><div id="list" style="margin-top:16px"></div>`;
+  let open=false;
+  function draw(){
+    const f=$("#q").value.toLowerCase().trim();
+    const html=TOPICS.filter(t=>sel.includes(t.id)).map(t=>{
+      const cs=CARDS.filter(c=>c.t===t.id&&(!f||(c.f+" "+c.b).toLowerCase().includes(f)));if(!cs.length)return "";
+      return `<details class="chapter" style="${cvar(t.id)}" ${f||open?"open":""}><summary><span class="sw"></span><h3>${esc(t.n)}</h3><span class="n">${cs.length}</span></summary>
+        <dl>${cs.map(c=>`<dt>${esc(c.f)}</dt><dd>${esc(c.b)}${c.w?`<div class="note"><b>Let op.</b> ${esc(c.w)}</div>`:""}</dd>`).join("")}</dl></details>`}).join("");
+    $("#list").innerHTML=!sel.length?emptySel:(html||`<p class="muted">Niets gevonden voor "${esc(f)}". Probeer een ander woord of plug meer poorten in.</p>`);
+  }
+  $("#q").oninput=draw;
+  $("#oa").onclick=e=>{open=!open;e.target.textContent=open?"Alles dichtklappen":"Alles openklappen";document.querySelectorAll(".chapter").forEach(d=>d.open=open)};
+  listeners.add(draw);draw();
+}
+
+buildRack();go();
+</script>
+</body>
+</html>
